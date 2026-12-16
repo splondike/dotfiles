@@ -28,6 +28,8 @@ if status is-interactive
             fish_add_path -a /opt/homebrew/bin
             fish_add_path -a ~/software/small-utilities
             pyenv init - | source
+            # top complains about the default Kitty TERM var on OSX
+            alias top='TERM=xterm /usr/bin/top'
             set -x SSH_AUTH_SOCK "$HOME/.local/state/ssh-agent.sock"
             set -x XDG_CONFIG_HOME "$HOME/.config"
             set -x DOTNET_ROOT "/usr/local/share/dotnet"
