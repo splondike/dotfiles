@@ -9,5 +9,5 @@ mkdir -p ~/bin
 mkdir -p ~/.local
 mkdir -p ~/.config
 
-packages=(fish git tig kitty nvim nvim-local zellij makenote w3m skhd aerospace nushell visidata k9s ripgrep bin-shared)
+packages=(fish git tig kitty nvim nvim-local zellij makenote w3m skhd aerospace nushell visidata k9s ripgrep pi bin-shared)
 do_stow "${packages[@]}"
