@@ -1,6 +1,7 @@
 # See this for all options:
 # https://nikitabobko.github.io/AeroSpace/config-examples#default-config
 
+config-version = 2
 default-root-container-layout = 'accordion'
 default-root-container-orientation = 'vertical'
 
