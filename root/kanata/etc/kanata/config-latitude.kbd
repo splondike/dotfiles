@@ -1,0 +1,12 @@
+(defcfg
+    linux-dev-names-include (
+        "MoErgo Glove80 Left Keyboard"
+    )
+    log-layer-changes no
+    delegate-to-first-layer yes
+    movemouse-smooth-diagonals yes
+    process-unmapped-keys no
+)
+
+(include common.kbd)
+(include keyboard-latitude.kbd)
