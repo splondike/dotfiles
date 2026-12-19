@@ -3,7 +3,7 @@
   tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
   caps a    s    d    f    g    h    j    k    l    ;    '    ret
   lsft z    x    c    v    b    n    m    ,    .    /    rsft
-  lctl lmet lalt           spc            rmet ralt rctl
+  lctl lmet lalt           spc            ralt rctl
 )
 
 (deflayer default
@@ -44,14 +44,6 @@
   @ldf _    @mac ctl  met  mrgt mmid @mlt @mdn @mrt @msd _    _
   _    _    _    _    _    _    _    _    _    _    _    _
   _    _    lsft           mlft           @mac _
-)
-
-(deflayer vi-ctrl
-  _    _    _    _    _    _    _    _    _    _    _    _    _    _
-  _    _    C-w  _    _    _    _    @vls pgup @vle _    _    _    _
-  @vwd _    _    _    _    _    _    _    pgdn _    _    _    _
-  _    @vun _    @vcp @vpt _    _    _    _    _    _    _
-  _    _    _              _              _    _
 )
 
 (deflayer all-caps

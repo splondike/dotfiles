@@ -1,6 +1,6 @@
 (defcfg
     linux-dev-names-include (
-        "MoErgo Glove80 Left Keyboard"
+        "AT Translated Set 2 keyboard"
     )
     log-layer-changes no
     delegate-to-first-layer yes
