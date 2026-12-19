@@ -78,6 +78,13 @@ input * {
     xkb_variant "colemak"
 }
 
+# Set up touchpads the way I like them
+input "type:touchpad" {
+    natural_scroll enabled
+    tap enabled
+    dwt enabled
+}
+
 ### Key bindings
 #
 # Basics:
@@ -238,6 +245,9 @@ bindsym --locked {
     XF86AudioLowerVolume exec ${XDG_CONFIG_HOME:-$HOME/.config}/sway/scripts/volume-adjust.sh 5%-
     XF86AudioMute exec ${XDG_CONFIG_HOME:-$HOME/.config}/sway/scripts/volume-adjust.sh toggle-mute
 }
+
+bindsym XF86MonBrightnessDown exec ${XDG_CONFIG_HOME:-$HOME/.config}/sway/scripts/brightness-adjust.sh 5%-
+bindsym XF86MonBrightnessUp exec ${XDG_CONFIG_HOME:-$HOME/.config}/sway/scripts/brightness-adjust.sh 5%+
 
 # Extra custom bindings
 bindcode 197 exec ${XDG_CONFIG_HOME:-$HOME/.config}/sway/scripts/macro.sh 0
