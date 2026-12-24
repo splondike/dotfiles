@@ -100,14 +100,14 @@ end
 local function links_in_blocks(blocks)
     local links = {}
     for _, block in ipairs(blocks) do
-        if block.type == "paragraph" or block.type == "list" then
-            for _, element in ipairs(block.inline_elements or {}) do
-                if element.type == "link" then
-                    links[#links + 1] = {
-                        label = element.text,
-                        filename = element.destination,
-                    }
-                end
+        for _, element in ipairs(block.inline_elements or {}) do
+            if element.type == "link" then
+                links[#links + 1] = {
+                    label = element.text,
+                    filename = element.destination,
+                    line = element.line,
+                    column = element.column,
+                }
             end
         end
     end
@@ -204,6 +204,8 @@ local function semantic_list_item(item)
                     return {
                         label = element.text,
                         filename = element.destination,
+                        line = element.line,
+                        column = element.column,
                     }
                 end
             end
@@ -274,6 +276,8 @@ local function heading_sections(blocks, level)
 
             sections[#sections + 1] = lazy_object({
                 label = function() return heading.text end,
+                line = function() return heading.line end,
+                column = function() return heading.column end,
                 content = function() return content end,
                 links = function()
                     return links_in_blocks(content)

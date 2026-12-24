@@ -72,17 +72,49 @@ local function is_fence_close(line, marker, length)
 end
 
 local function parse_heading(line)
-    local marker, _, text = line:match("^(#+)([ \t]+)(.*)$")
+    local marker, spacing, text = line:match("^(#+)([ \t]+)(.*)$")
     if marker and #marker <= 6 then
-        return { type = "heading", level = #marker, text = text }
+        return {
+            type = "heading",
+            level = #marker,
+            text = text,
+            text_column = #marker + #spacing,
+        }
     end
 end
 
-local function parse_inline_elements(text)
+local function position_at(text, offset, line, column)
+    local index = 1
+    while index < offset do
+        local char = text:sub(index, index)
+        if char == "\r" then
+            line = line + 1
+            column = 0
+            if text:sub(index + 1, index + 1) == "\n" then
+                index = index + 1
+            end
+        elseif char == "\n" then
+            line = line + 1
+            column = 0
+        else
+            column = column + 1
+        end
+        index = index + 1
+    end
+    return line, column
+end
+
+local function parse_inline_elements(text, start_line, start_column)
     local elements = {}
-    local function add_text(value)
+    local function add_text(value, offset)
         if value ~= "" then
-            elements[#elements + 1] = { type = "text", text = value }
+            local line, column = position_at(text, offset, start_line, start_column)
+            elements[#elements + 1] = {
+                type = "text",
+                text = value,
+                line = line,
+                column = column,
+            }
         end
     end
 
@@ -123,15 +155,18 @@ local function parse_inline_elements(text)
             end
 
             if target_end and close_paren then
-                add_text(text:sub(segment_start, opening - 1))
+                add_text(text:sub(segment_start, opening - 1), segment_start)
                 local destination = text:sub(target_start, target_end)
                 if destination:sub(1, 1) == "<" and destination:sub(-1) == ">" then
                     destination = destination:sub(2, -2)
                 end
+                local line, column = position_at(text, opening, start_line, start_column)
                 elements[#elements + 1] = {
                     type = "link",
                     text = text:sub(opening + 1, separator - 1),
                     destination = destination,
+                    line = line,
+                    column = column,
                 }
                 segment_start = close_paren + 1
                 cursor = segment_start
@@ -141,14 +176,15 @@ local function parse_inline_elements(text)
         end
     end
 
-    add_text(text:sub(segment_start))
+    add_text(text:sub(segment_start), segment_start)
     if #elements == 0 then
-        elements[1] = { type = "text", text = text }
+        local line, column = position_at(text, 1, start_line, start_column)
+        elements[1] = { type = "text", text = text, line = line, column = column }
     end
     return elements
 end
 
-local function parse_list_item(line)
+local function parse_list_item(line, line_number)
     local indent, rest = line:match("^( *)(.*)$")
     local marker, gap, text = rest:match("^([-+*])([ \t]+)(.*)$")
     local ordered = false
@@ -162,7 +198,9 @@ local function parse_list_item(line)
     return {
         text = text,
         ordered = ordered,
-        inline_elements = parse_inline_elements(text),
+        line = line_number,
+        column = #indent,
+        inline_elements = parse_inline_elements(text, line_number, #indent + #marker + #gap),
     }, math.floor(#indent / INDENT_WIDTH)
 end
 
@@ -170,7 +208,8 @@ local function is_blank(line)
     return line:match("^[ \t]*$") ~= nil
 end
 
-local function parse_body(source)
+local function parse_body(source, start_line)
+    start_line = start_line or 0
     local source_lines = split_lines(source)
     local blocks, pending = {}, ""
     local i = 1
@@ -181,14 +220,19 @@ local function parse_body(source)
             pending = pending .. current.text .. current.eol
             i = i + 1
         else
-            local block = { before = pending }
+            local block = {
+                before = pending,
+                line = start_line + i - 1,
+                column = 0,
+            }
             pending = ""
             local fence, fence_length = parse_fence(current.text)
             local heading = parse_heading(current.text)
-            local list_item = parse_list_item(current.text)
+            local list_item = parse_list_item(current.text, start_line + i - 1)
 
             if fence then
                 block.type = "code"
+                block.column = #(current.text:match("^( *)"))
                 block.text = current.text .. current.eol
                 i = i + 1
                 while i <= #source_lines do
@@ -204,13 +248,15 @@ local function parse_body(source)
                 block.level = heading.level
                 block.text = heading.text
                 block.eol = current.eol
+                block.inline_elements = parse_inline_elements(heading.text, block.line, heading.text_column)
                 i = i + 1
             elseif list_item then
                 block.type = "list"
+                block.column = list_item.column
                 block.items = {}
                 local last_at_level = {}
                 while i <= #source_lines do
-                    local item, level = parse_list_item(source_lines[i].text)
+                    local item, level = parse_list_item(source_lines[i].text, start_line + i - 1)
                     if not item then
                         break
                     end
@@ -249,13 +295,16 @@ local function parse_body(source)
                 block.text = ""
                 while i <= #source_lines do
                     current = source_lines[i]
-                    if is_blank(current.text) or parse_heading(current.text) or parse_list_item(current.text) then
+                    if is_blank(current.text)
+                        or parse_heading(current.text)
+                        or parse_list_item(current.text, start_line + i - 1)
+                    then
                         break
                     end
                     block.text = block.text .. current.text .. current.eol
                     i = i + 1
                 end
-                block.inline_elements = parse_inline_elements(block.text)
+                block.inline_elements = parse_inline_elements(block.text, block.line, 0)
             end
             blocks[#blocks + 1] = block
         end
@@ -278,6 +327,7 @@ function markdown.parse(source)
     end
 
     local lines = {}
+    local line_number = 1
     while pos <= #source do
         line, eol, pos = read_line(source, pos)
         if is_delimiter(line) then
@@ -286,8 +336,8 @@ function markdown.parse(source)
             end
             return {
                 bom = bom,
-                frontmatter = { lines = lines },
-                body = parse_body(source:sub(pos)),
+                frontmatter = { lines = lines, line = 0, column = 0 },
+                body = parse_body(source:sub(pos), select(2, source:sub(1, pos - 1):gsub("\n", ""))),
             }
         end
 
@@ -296,7 +346,8 @@ function markdown.parse(source)
             error("invalid frontmatter key/value line: " .. line, 2)
         end
         local value = remainder:sub(1, 1) == " " and remainder:sub(2) or remainder
-        lines[#lines + 1] = { key = key, value = value }
+        lines[#lines + 1] = { key = key, value = value, line = line_number, column = 0 }
+        line_number = line_number + 1
     end
 
     -- An unmatched opening marker could just be a Markdown horizontal rule.

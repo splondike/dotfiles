@@ -220,11 +220,11 @@ function M.setup()
             end
 
             local parsed = helper.parse(info.filename)
-            local found = false
+            local found = nil
             for _, link in ipairs(parsed.semantic.links) do
               local filename_id = string.sub(link.filename, 1, 11)
               if filename_id == buffer_id then
-                found = true
+                found = {line = link.line, character = link.column}
                 break
               end
             end
@@ -232,8 +232,8 @@ function M.setup()
               return {
                 uri = "file://" .. helper.filepath(info.filename),
                 range = {
-                  start = { line = 0, character = 0 },
-                  ['end'] = { line = 0, character = 0 },
+                  start = found,
+                  ['end'] = found
                 }
               }
             end
