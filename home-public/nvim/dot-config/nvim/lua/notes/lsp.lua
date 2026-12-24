@@ -202,6 +202,45 @@ function M.setup()
           callback(nil, { uri = file_uri, range = range })
         end
       end,
+      references = function(_, callback)
+        local query = require 'notes.query'
+        local buffer_filename = vim.fs.basename(vim.api.nvim_buf_get_name(0))
+        local buffer_id = string.sub(buffer_filename, 1, 11)
+        local results = query({
+          select = function(helper, info)
+            local allowed_types = {
+              zet=true,
+              art=true,
+              rec=true,
+              per=true,
+              doc=true
+            }
+            if not allowed_types[info.note_type] then
+              return
+            end
+
+            local parsed = helper.parse(info.filename)
+            local found = false
+            for _, link in ipairs(parsed.semantic.links) do
+              local filename_id = string.sub(link.filename, 1, 11)
+              if filename_id == buffer_id then
+                found = true
+                break
+              end
+            end
+            if found then
+              return {
+                uri = "file://" .. helper.filepath(info.filename),
+                range = {
+                  start = { line = 0, character = 0 },
+                  ['end'] = { line = 0, character = 0 },
+                }
+              }
+            end
+          end
+        })
+        callback(nil, results)
+      end,
       completion = function(_, callback)
         local curpos = vim.fn.getcurpos()[3]
         local truncated_line = vim.fn.getline('.'):sub(1, curpos - 1)

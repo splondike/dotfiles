@@ -35,13 +35,13 @@ local function note_files(config)
     end
 end
 
-local function parse_file(path)
+local function read_file(path)
     local file, open_error = io.open(path, "rb")
     assert(file, "could not open " .. path .. ": " .. tostring(open_error))
     local source, read_error = file:read("*a")
     file:close()
     assert(source, "could not read " .. path .. ": " .. tostring(read_error))
-    return source, markdown.parse(source)
+    return source
 end
 
 local function body_source(source, basic)
@@ -388,10 +388,18 @@ local function make_helper(path, config)
             if cached_files[file_path] then
               return cached_files[file_path]
             end
-            local source, basic = parse_file(file_path)
-            local result = parsed_note(source, basic)
+            local source = read_file(file_path)
+            local status, rtn = pcall(markdown.parse, source)
+            if not status then
+              error("Error parsing file " .. file_path .. ": " .. rtn)
+            end
+            local result = parsed_note(source, rtn)
             cached_files[file_path] = result
             return result
+        end,
+
+        filepath = function(filename)
+            return filename and resolve_note_path(config, filename) or path
         end,
 
         parse_date = parse_date,

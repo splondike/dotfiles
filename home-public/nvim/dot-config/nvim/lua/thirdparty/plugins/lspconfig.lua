@@ -41,7 +41,11 @@ return {
 
           -- Find references for the word under your cursor.
           map('gr', function()
-            vim.lsp.buf.references()
+            if MiniExtra then
+              MiniExtra.pickers.lsp({scope = 'references'})
+            else
+              vim.lsp.buf.references()
+            end
           end, '[G]oto [R]eferences')
 
           -- Rename the variable under your cursor.

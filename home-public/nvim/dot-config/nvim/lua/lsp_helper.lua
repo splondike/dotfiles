@@ -8,6 +8,8 @@ function M.register_in_process_lsp(name, options)
   local capabilities_list = {
     -- Go to definition
     definition = { capability_name = 'definitionProvider', handler_name = ms.textDocument_definition },
+    -- Get references
+    references = { capability_name = 'referencesProvider', handler_name = ms.textDocument_references },
     -- Autocomplete
     completion = { capability_name = 'completionProvider', handler_name = ms.textDocument_completion },
   }
