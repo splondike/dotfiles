@@ -36,3 +36,11 @@ require('cmp').setup.filetype('markdown', {
 vim.keymap.set('n', '<C-b>', spell_check, { buffer = true })
 vim.keymap.set('i', '<C-b>', spell_check, { buffer = true })
 vim.keymap.set('v', '<localleader>l', wrap_link, { buffer = true })
+
+if vim.api.nvim_buf_get_name(0):match('%.notebook%.md$') then
+  vim.wo.foldmethod = 'expr'
+  vim.wo.foldexpr = 'v:lua.NotebookFoldExpr(v:lnum)'
+
+  vim.keymap.set('n', '<localleader>n', '<cmd>NotebookRun<cr>', { buffer = true })
+  vim.keymap.set('n', '<localleader>e', '<cmd>NotebookClear<cr>', { buffer = true })
+end
