@@ -188,7 +188,9 @@ local function semantic_list_item(item)
                         if tag then
                             tag = tag:gsub(",", "")
                             if tag ~= "" then
+                                -- Add as both keyword and positional for convenience
                                 tags[#tags + 1] = tag
+                                tags[tag] = true
                             end
                         end
                     end
@@ -326,7 +328,9 @@ local function lazy_semantic(basic)
                 for word in value:gmatch("%S+") do
                     word = word:gsub(",", ""):gsub("^#", "")
                     if word ~= "" then
+                        -- Add as both keyword and positional for convenience
                         tags[#tags + 1] = word
+                        tags[word] = true
                     end
                 end
             end
@@ -374,21 +378,19 @@ local function resolve_note_path(config, filename)
 end
 
 local function make_helper(path, config)
-    local cached_result
+    local cached_files = {}
     return {
         -- Return { raw = body source, content = Markdown AST, semantic = lazy data }.
         -- With no argument, parse the current note; a bare filename is routed
         -- using its three-letter type prefix and config.
         parse = function(filename)
             local file_path = filename and resolve_note_path(config, filename) or path
-            if file_path == path and cached_result then
-                return cached_result
+            if cached_files[file_path] then
+              return cached_files[file_path]
             end
             local source, basic = parse_file(file_path)
             local result = parsed_note(source, basic)
-            if file_path == path then
-                cached_result = result
-            end
+            cached_files[file_path] = result
             return result
         end,
 
@@ -455,29 +457,12 @@ end
 
 local function sort_rows(rows, sort)
     if sort == nil then
-        return
+      return
+    else
+      assert(type(sort) == "function", "sort must be a comparator function")
+      table.sort(rows, sort)
+      return
     end
-    if type(sort) == "function" then
-        table.sort(rows, sort)
-        return
-    end
-    assert(type(sort) == "string", "sort must be a field name or comparator function")
-    table.sort(rows, function(a, b)
-        assert(type(a) == "table" and type(b) == "table",
-            "sorting selected values by field requires select to return tables")
-        local left, right = a[sort], b[sort]
-        if left == right then
-            return false
-        elseif left == nil then
-            return true
-        elseif right == nil then
-            return false
-        end
-        if type(left) == "string" and type(right) == "string" then
-            return left:lower() < right:lower()
-        end
-        return left < right
-    end)
 end
 
 -- options supports select(helper, filename_info), sort = field | comparator,
