@@ -21,7 +21,8 @@ require 'lazy-plugins'
 require 'filetypes'
 
 -- [[ Set local machine options ]]
-local local_config = os.getenv 'HOME' .. '/.config/nvim-init-local.lua'
+local xdg_config_home = (os.getenv 'XDG_CONFIG_HOME' or os.getenv 'HOME' .. '/.config')
+local local_config = xdg_config_home .. '/nvim-init-local.lua'
 local fh = io.open(local_config, 'r')
 if fh then
   fh:close()
