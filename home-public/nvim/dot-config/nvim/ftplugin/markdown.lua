@@ -20,7 +20,7 @@ local function wrap_link()
   vim.fn.setreg('z', old_reg)
   vim.cmd.startinsert()
   vim.schedule(function()
-    vim.lsp.buf.completion()
+    vim.lsp.completion.get()
   end)
 end
 
